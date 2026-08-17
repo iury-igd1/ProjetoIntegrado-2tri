@@ -1,0 +1,16 @@
+{
+  "name": "projetointegrado-2tri",
+  "version": "1.0.0",
+  "description": "Sistema IoT completo que lê um valor analógico em uma placa **STM32F103C8**, envia as leituras por USB para o computador, classifica cada medição com um modelo de **Inteligência Artificial** e exibe tudo em um **dashboard web** que atualiza sozinho, contendo leitura atual, classificação, histórico, gráfico de evolução, estatísticas e alertas de estado crítico.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

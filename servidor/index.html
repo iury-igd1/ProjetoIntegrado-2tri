@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitoramento de Umidade do Solo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #0b0e11;
+        --panel: #12161c;
+        --panel-alt: #171c23;
+        --border: #232a33;
+        --text-primary: #e8eaed;
+        --text-secondary: #8b95a3;
+        --text-muted: #545e6b;
+
+        --online: #34d399;
+        --offline: #f87171;
+        --offline-bg: #351515;
+
+        --seco: #d97706;
+        --seco-bg: #3a2607;
+        --poucoumido: #eab308;
+        --poucoumido-bg: #362b06;
+        --ideal: #34d399;
+        --ideal-bg: #113129;
+        --muitoumido: #38bdf8;
+        --muitoumido-bg: #0b2a3a;
+        --encharcado: #3b82f6;
+        --encharcado-bg: #13294d;
+
+        --font-display: 'Space Grotesk', sans-serif;
+        --font-body: 'IBM Plex Sans', sans-serif;
+        --font-mono: 'IBM Plex Mono', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 2rem;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #10141a 0%, #0b0e11 100%);
+      }
+
+      .topbar h1 {
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        margin: 0;
+        font-weight: 600;
+      }
+      .topbar .subtitle {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        margin-left: 0.6rem;
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+      }
+      .status .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--text-muted);
+      }
+      .status .dot.live {
+        background: var(--online);
+        animation: pulse 1.8s infinite;
+      }
+      .status .dot.offline {
+        background: var(--offline);
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+        }
+        70% {
+          box-shadow: 0 0 0 7px rgba(52, 211, 153, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+        }
+      }
+
+      .alert-banner {
+        display: none;
+        align-items: center;
+        gap: 0.6rem;
+        background: var(--offline-bg);
+        border-bottom: 1px solid #5a2323;
+        color: var(--offline);
+        padding: 0.5rem 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+      }
+      .alert-banner.show {
+        display: flex;
+      }
+      .alert-banner .blink {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--offline);
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      main {
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 1.25rem 2rem;
+        flex: 1;
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 1.25rem;
+        overflow: hidden;
+      }
+
+      .col-left,
+      .col-right {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        overflow: hidden;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1.25rem;
+      }
+      .card h2 {
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin: 0 0 1rem;
+      }
+
+      .reading-value {
+        font-family: var(--font-mono);
+        font-size: 3.6rem;
+        font-weight: 500;
+        display: flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        line-height: 1;
+      }
+      .reading-value .unit {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.85rem;
+        padding: 0.32rem 0.75rem;
+        border-radius: 20px;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+      .badge.seco {
+        background: var(--seco-bg);
+        color: var(--seco);
+      }
+      .badge.poucoumido {
+        background: var(--poucoumido-bg);
+        color: var(--poucoumido);
+      }
+      .badge.ideal {
+        background: var(--ideal-bg);
+        color: var(--ideal);
+      }
+      .badge.muitoumido {
+        background: var(--muitoumido-bg);
+        color: var(--muitoumido);
+      }
+      .badge.encharcado {
+        background: var(--encharcado-bg);
+        color: var(--encharcado);
+      }
+      .badge.neutro {
+        background: var(--panel-alt);
+        color: var(--text-muted);
+      }
+      .badge .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .gauge {
+        margin-top: 1.5rem;
+      }
+      .gauge-track {
+        position: relative;
+        height: 10px;
+        border-radius: 6px;
+        display: flex;
+      }
+      .gauge-track .zone {
+        height: 100%;
+      }
+      .gauge-track .zone:first-child {
+        border-radius: 6px 0 0 6px;
+      }
+      .gauge-track .zone:last-child {
+        border-radius: 0 6px 6px 0;
+      }
+      .zone.z-seco {
+        background: var(--seco);
+        opacity: 0.55;
+      }
+      .zone.z-poucoumido {
+        background: var(--poucoumido);
+        opacity: 0.55;
+      }
+      .zone.z-ideal {
+        background: var(--ideal);
+        opacity: 0.55;
+      }
+      .zone.z-muitoumido {
+        background: var(--muitoumido);
+        opacity: 0.55;
+      }
+      .zone.z-encharcado {
+        background: var(--encharcado);
+        opacity: 0.55;
+      }
+
+      .gauge-pointer {
+        position: absolute;
+        top: -5px;
+        width: 2px;
+        height: 20px;
+        background: var(--text-primary);
+        transform: translateX(-50%);
+        transition: left 0.6s ease;
+      }
+      .gauge-pointer::after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-left: 5px solid transparent;
+        border-right: 5px solid transparent;
+        border-top: 6px solid var(--text-primary);
+      }
+      .gauge-scale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.4rem;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: var(--text-muted);
+      }
+
+      .meta-row {
+        margin-top: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--text-muted);
+      }
+
+      .history-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding-right: 0.5rem;
+      }
+      .table-wrap {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+      }
+
+      .table-wrap::-webkit-scrollbar {
+        width: 6px;
+      }
+      .table-wrap::-webkit-scrollbar-track {
+        background: var(--panel);
+      }
+      .table-wrap::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 4px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: var(--panel);
+        text-align: left;
+        font-family: var(--font-display);
+        font-size: 0.66rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border);
+        padding: 0 0.5rem 0.55rem;
+      }
+      tbody td {
+        padding: 0.5rem;
+        border-bottom: 1px solid #191e25;
+        color: var(--text-secondary);
+      }
+      tbody tr:hover {
+        background: var(--panel-alt);
+      }
+      td.classificacao .badge {
+        margin-top: 0;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.7rem;
+      }
+
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+      }
+      .stat {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+      }
+      .stat .label {
+        font-family: var(--font-display);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.4rem;
+      }
+      .stat .value {
+        font-family: var(--font-mono);
+        font-size: 1.35rem;
+      }
+
+      .chart-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .chart-wrap {
+        position: relative;
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .empty-state {
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        text-align: center;
+        padding: 2rem 0;
+      }
+
+      @media (max-width: 860px) {
+        body {
+          height: auto;
+          overflow: auto;
+        }
+        main {
+          grid-template-columns: 1fr;
+          overflow: visible;
+        }
+        .col-left,
+        .col-right {
+          overflow: visible;
+        }
+        .history-card,
+        .chart-card {
+          min-height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div>
+        <h1>Painel de Monitoramento de Umidade do Solo</h1>
+      </div>
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Aguardando dados...</span>
+      </div>
+    </div>
+
+    <div class="alert-banner" id="alertBanner">
+      <span class="blink"></span>
+      <span>ALERTA: Umidade do solo em estado CRÍTICO (seco ou encharcado)</span>
+    </div>
+
+    <main>
+      <div class="col-left">
+        <section class="card">
+          <h2>Leitura atual</h2>
+          <div class="reading-value">
+            <span id="valorAtual">--</span><span class="unit" id="unidade">%</span>
+          </div>
+
+          <div id="badgeAtual" class="badge neutro"><span class="dot"></span><span>sem dados</span></div>
+
+          <div class="gauge">
+            <div class="gauge-track">
+              <div class="zone z-seco" style="width: 20%"></div>
+              <div class="zone z-poucoumido" style="width: 20%"></div>
+              <div class="zone z-ideal" style="width: 30%"></div>
+              <div class="zone z-muitoumido" style="width: 15%"></div>
+              <div class="zone z-encharcado" style="width: 15%"></div>
+              <div class="gauge-pointer" id="gaugePointer" style="left: 0%"></div>
+            </div>
+            <div class="gauge-scale">
+              <span>0</span><span>20</span><span>40</span><span>70</span><span>85</span><span>100</span>
+            </div>
+          </div>
+
+          <div class="meta-row">
+            <span id="filtroInfo">filtro embarcado: --</span>
+            <span id="ultimaAtualizacao">última atualização: --</span>
+          </div>
+        </section>
+
+        <section class="card history-card">
+          <h2>Histórico</h2>
+          <div id="tabelaWrap" class="table-wrap">
+            <div class="empty-state">
+              Nenhuma leitura recebida ainda.<br /><br />Envie requisições POST para a API para começar a
+              visualizar os dados.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-right">
+        <div class="stats-row">
+          <div class="stat">
+            <div class="label">Média</div>
+            <div class="value" id="statMedia">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Máximo</div>
+            <div class="value" id="statMax">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Mínimo</div>
+            <div class="value" id="statMin">--</div>
+          </div>
+        </div>
+
+        <section class="card chart-card">
+          <h2>Evolução das medições</h2>
+          <div class="chart-wrap">
+            <canvas id="chartHistorico"></canvas>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <!--
+      Módulo: Interface Web (DAPL)
+      Busca periodicamente os dados expostos pela API REST e atualizaa em tempo real
+    -->
+    <script>
+      var REFRESH_MS = 2000 // Intervalo entre cada atualização automática dos dados
+      var HISTORICO_LIMITE = 30 // Quantidade máxima de leituras buscadas da API para montar a tabela de histórico e o gráfico
+      var GAUGE_MIN = 0, // Valor mínimo da escala do medidor e do eixo Y do gráfico
+        GAUGE_MAX = 100 // Valor máximo da escala do medidor e do eixo Y do gráfico
+
+      // Mapa que traduz o identificador de classe em minúsculas para o rótulo exibido ao usuário
+      var NOMES_CLASSIFICACAO = {
+        seco: 'Seco',
+        poucoumido: 'Pouco úmido',
+        ideal: 'Ideal',
+        muitoumido: 'Muito úmido',
+        encharcado: 'Encharcado',
+      }
+      // Lista das classes consideradas "estado crítico", usada para decidir quando exibir o banner de alerta vermelho
+      var CLASSES_CRITICAS = ['seco', 'encharcado']
+
+      var elStatusDot = document.getElementById('statusDot') // Bolinha indicadora de status de conexão (verde/vermelha) no topo da página
+      var elStatusText = document.getElementById('statusText') // Texto ao lado da bolinha ("Recebendo dados" / "Sem conexão com a API")
+      var elAlertBanner = document.getElementById('alertBanner') // Faixa de alerta vermelha exibida em estados críticos
+      var elValorAtual = document.getElementById('valorAtual') // Número grande com a leitura atual (%)
+      var elBadgeAtual = document.getElementById('badgeAtual') // Card colorido com o nome da classificação atual
+      var elGaugePointer = document.getElementById('gaugePointer') // Marcador que se move sobre a barra de faixas do gráfico
+      var elFiltroInfo = document.getElementById('filtroInfo') // Texto indicando se o filtro embarcado está ativado ou não
+      var elUltimaAtualizacao = document.getElementById('ultimaAtualizacao') // Texto com o horário da última leitura recebida
+      var elStatMedia = document.getElementById('statMedia') // Card com a média das leituras
+      var elStatMax = document.getElementById('statMax') // Card com o valor máximo já registrado
+      var elStatMin = document.getElementById('statMin') // Card com o valor mínimo já registrado
+      var elTabelaWrap = document.getElementById('tabelaWrap') // Contêiner onde a tabela de histórico é renderizada
+
+      // Configuração do gráfico de evolução (biblioteca Chart.js)
+      var ctx = document.getElementById('chartHistorico') // Elemento <canvas> onde o gráfico será desenhado
+      var grafico = new Chart(ctx, {
+        type: 'line', // Gráfico de linha, adequado para visualizar a evolução de uma grandeza ao longo do tempo
+        data: {
+          labels: [], // Rótulos do eixo X (horários), preenchidos dinamicamente em mostrarGrafico()
+          datasets: [
+            {
+              label: 'Umidade do solo (%)', // Nome da série
+              data: [], // Valores do eixo Y (percentuais)
+              borderColor: '#4d8dff', // Cor da linha do gráfico
+              backgroundColor: 'rgba(77,141,255,0.08)', // Cor de preenchimento abaixo da linha (levemente transparente)
+              borderWidth: 2, // Espessura da linha
+              pointRadius: 2, // Tamanho dos pontos marcados em cada leitura
+              tension: 0.25, // Suaviza levemente as curvas entre os pontos (em vez de linhas retas angulares)
+              fill: true, // Preenche a área abaixo da linha com a backgroundColor definida acima
+            },
+          ],
+        },
+        options: {
+          responsive: true, // O gráfico se redimensiona automaticamente conforme o tamanho do contêiner/tela
+          maintainAspectRatio: false, // Permite que o gráfico ocupe a altura definida via CSS em vez de manter uma proporção fixa
+          scales: {
+            x: { ticks: { color: '#545e6b', maxRotation: 0 }, grid: { display: false } }, // Eixo X: cor dos rótulos, sem rotação de texto, sem linhas de grade
+            y: { min: GAUGE_MIN, max: GAUGE_MAX, ticks: { color: '#545e6b' }, grid: { color: '#191e25' } }, // Eixo Y: faixa fixa de 0 a 100, compatível com a escala percentual
+          },
+          plugins: { legend: { display: false } }, // Oculta a legenda padrão
+        },
+      })
+
+      // Converte o texto de classificação vindo da API (ex.: "Seco") para o identificador em minúsculas
+      function classeCss(classificacao) {
+        return classificacao ? classificacao.toLowerCase() : ''
+      }
+
+      // Atualiza o indicador de status para "online": bolinha verde pulsante + texto "Recebendo dados"
+      function marcarStatusOnline() {
+        elStatusDot.className = 'dot live'
+        elStatusText.textContent = 'Recebendo dados'
+      }
+
+      // Atualiza o indicador de status para "offline": bolinha vermelha + texto informando a falha de conexão
+      function marcarStatusOffline() {
+        elStatusDot.className = 'dot offline'
+        elStatusText.textContent = 'sem conexão com a API'
+      }
+
+      // Atualiza todos os elementos relacionados à leitura mais recente
+      function mostrarLeituraAtual(leitura) {
+        // Se a API ainda não tiver nenhuma leitura (retorna { mensagem: '...' }) ou a resposta vier vazia, não faz nada
+        if (!leitura || leitura.mensagem) {
+          return
+        }
+
+        elValorAtual.textContent = leitura.valor.toFixed(1) // Exibe o valor numérico com 1 casa decimal
+        var classe = classeCss(leitura.classificacao) // Converte a classificação para o identificador CSS em minúsculas
+        var nomeClasse = NOMES_CLASSIFICACAO[classe] || leitura.classificacao // Busca o nome da classificação
+
+        elBadgeAtual.className = 'badge ' + classe // Troca a classe CSS do badge, mudando sua cor conforme a classificação atual
+        elBadgeAtual.innerHTML = '<span class="dot"></span><span>' + nomeClasse + '</span>' // Reconstrói o conteúdo interno do badge (bolinha + nome da classe)
+        elFiltroInfo.textContent = 'filtro: ' + (leitura.filtro_ativo ? 'ativado' : 'desativado') // Mostra se o filtro estava ativo nesta leitura específica
+        elUltimaAtualizacao.textContent = 'última atualização: ' + leitura.timestamp // Exibe o tempo completo retornado pelo servidor
+
+        // Calcula a posição percentual (0-100%) do ponteiro do gráfico, proporcional ao valor da leitura
+        var posicao = ((leitura.valor - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN)) * 100
+        if (posicao < 0) {
+          posicao = 0 // Protege contra valores abaixo do mínimo
+        }
+        if (posicao > 100) {
+          posicao = 100 // Protege contra valores acima do máximo
+        }
+
+        elGaugePointer.style.left = posicao + '%' // Move o marcador do gráfico horizontalmente
+
+        // Liga ou desliga o banner de alerta vermelho, dependendo se a classe atual é considerada crítica
+        if (CLASSES_CRITICAS.indexOf(classe) !== -1) {
+          elAlertBanner.classList.add('show')
+        } else {
+          elAlertBanner.classList.remove('show')
+        }
+      }
+
+      // Atualiza os três cartões de estatísticas (média, máximo, mínimo) com os dados vindos da API
+      function mostrarEstatisticas(stats) {
+        if (!stats || stats.total_leituras === 0) {
+          return // Não há dados suficientes ainda, mantém os cartões com o valor padrão
+        }
+        elStatMedia.textContent = stats.media.toFixed(1)
+        elStatMax.textContent = stats.maximo.toFixed(1)
+        elStatMin.textContent = stats.minimo.toFixed(1)
+      }
+
+      // Reconstrói a tabela de histórico a partir da lista de leituras retornada pela API
+      function mostrarHistorico(lista) {
+        if (!lista || lista.length === 0) {
+          // Nenhuma leitura disponível ainda: exibe uma mensagem explicativa no lugar da tabela
+          elTabelaWrap.innerHTML =
+            '<div class="empty-state">Nenhuma leitura recebida ainda.<br><br>Envie requisições (POST) via Postman para a API para começar a visualizar os dados aqui.</div>'
+          return
+        }
+
+        var linhasHtml = '' // Acumula o HTML de todas as linhas <tr> da tabela antes de inserir
+        // Percorre a lista de trás para frente, para exibir a leitura mais recente no topo da tabela
+        for (var i = lista.length - 1; i >= 0; i--) {
+          var item = lista[i]
+          var classe = classeCss(item.classificacao)
+          var nomeClasse = NOMES_CLASSIFICACAO[classe] || item.classificacao
+          var textoFiltro = item.filtro_ativo ? 'ligado' : 'deslig' // Texto indicando o estado do filtro nesta leitura específica
+
+          linhasHtml += '<tr>'
+          linhasHtml += '<td>' + item.timestamp.split(' ')[1] + '</td>' // Mostra "HH:MM:SS"
+          linhasHtml += '<td>' + item.valor.toFixed(1) + '%</td>' // Valor da leitura formatado com 1 casa decimal e símbolo de porcentagem
+          linhasHtml += '<td>' + textoFiltro + '</td>' // Estado do filtro nesta leitura
+          linhasHtml +=
+            '<td class="classificacao"><span class="badge ' +
+            classe +
+            '"><span class="dot"></span>' +
+            nomeClasse +
+            '</span></td>' // Badge colorido também dentro da tabela, reforçando visualmente a classificação de cada linha
+          linhasHtml += '</tr>'
+        }
+
+        // Insere a tabela completa de uma só vez no contêiner
+        elTabelaWrap.innerHTML =
+          '<table><thead><tr><th>Hora</th><th>Valor</th><th>Filtro</th><th>Classificação</th></tr></thead><tbody>' +
+          linhasHtml +
+          '</tbody></table>'
+      }
+
+      // Atualiza os dados do gráfico de evolução (Chart.js) a partir da lista de leituras retornada pela API
+      function mostrarGrafico(lista) {
+        var rotulos = [], // Vai acumular os rótulos do eixo X (horários)
+          valores = [] // Vai acumular os valores do eixo Y (percentuais)
+        // Percorre a lista na ordem cronológica original
+        for (var i = 0; i < lista.length; i++) {
+          var partes = lista[i].timestamp.split(' ') // Separa "AAAA-MM-DD" de "HH:MM:SS"
+          rotulos.push(partes[1] || lista[i].timestamp) // Usa apenas o horário como rótulo
+          valores.push(lista[i].valor)
+        }
+        grafico.data.labels = rotulos // Substitui os rótulos do eixo X pelo novo conjunto calculado acima
+        grafico.data.datasets[0].data = valores // Substitui os valores da série pelo novo conjunto calculado acima
+        grafico.update('none') // Redesenha o gráfico sem animação de transição
+      }
+
+      // Dispara as 3 requisições à API em paralelo e atualiza cada parte da interface conforme cada resposta chega
+      function atualizarTudo() {
+        // Busca a leitura mais recente para atualizar o painel principal
+        fetch('/api/atual')
+          .then((r) => r.json())
+          .then((d) => {
+            marcarStatusOnline() // Se a requisição teve sucesso, considera a conexão com a API como "online"
+            mostrarLeituraAtual(d)
+          })
+          .catch((e) => {
+            marcarStatusOffline() // Se a requisição falhar (servidor fora do ar, erro de rede), marca o status como "offline"
+          })
+        // Busca o histórico recente para atualizar a tabela e o gráfico
+        fetch('/api/historico?limite=' + HISTORICO_LIMITE)
+          .then((r) => r.json())
+          .then((d) => {
+            mostrarHistorico(d)
+            mostrarGrafico(d)
+          })
+          .catch((e) => {}) // Falha silenciosa: a próxima chamada de atualizarTudo() (em 2s) tentará novamente
+        // Busca as estatísticas para atualizar os cartões correspondentes
+        fetch('/api/estatisticas')
+          .then((r) => r.json())
+          .then((d) => mostrarEstatisticas(d))
+          .catch((e) => {}) // Falha silenciosa
+      }
+
+      atualizarTudo() // Executa uma primeira atualização imediatamente ao carregar a página (não espera os 2s iniciais)
+      setInterval(atualizarTudo, REFRESH_MS) // Agenda chamadas repetidas de atualizarTudo() a cada REFRESH_MS milissegundos, criando o efeito de dashboard ao vivo
+    </script>
+  </body>
+</html>

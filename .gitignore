@@ -1,0 +1,53 @@
+# STM32CubeIDE: artefatos de build do firmware
+firmware/Debug/
+firmware/Release/
+firmware/**/Debug/
+firmware/**/Release/
+*.o
+*.d
+*.su
+*.list
+*.map
+*.elf
+*.bin
+*.hex
+*.launch
+.metadata/
+
+# .NET / C#
+csharp/bin/
+csharp/obj/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Variáveis de ambiente
+.env
+.env.local
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
