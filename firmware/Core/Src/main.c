@@ -23,7 +23,6 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h> // Usado por sprintf() para montar a mensagem enviada pela USB
 #include "usbd_cdc_if.h" // Biblioteca para usar a USB como Porta Serial (CDC)
 
 /* USER CODE END Includes */
@@ -58,7 +57,6 @@ static void MX_ADC1_Init(void);
 /* USER CODE BEGIN PFP */
 int Ler_ADC(void); // Realiza uma conversão no ADC1 e devolve o valor lido (0-4095)
 void Enviar_Leitura_USB(int leitura, int estado_filtro); // Monta o frame binário de 4 bytes e o envia pela USB
-void Enviar_Debug_USB(int leitura_adc); // Envia uma linha de texto legível pelo serial
 void Enviar_USB_Seguro(uint8_t *dados, uint16_t tamanho); // Envia bytes pela USB aguardando enquanto estiver ocupado (USBD_BUSY)
 /* USER CODE END PFP */
 
@@ -124,8 +122,6 @@ int main(void)
 		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);
 	  }
 
-	  Enviar_Debug_USB(leitura); // Envia uma linha de texto pela USB
-	  HAL_Delay(10); // Pequena pausa entre os dois envios USB
 	  Enviar_Leitura_USB(leitura, filtro ? 1 : 0); // Envia o frame binário de 4 bytes com a leitura e o estado do filtro
 
 	  HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); // Pisca o LED da placa
@@ -295,16 +291,6 @@ void Enviar_Leitura_USB(int leitura, int estado_filtro) {
 
     // Envia os 4 bytes montados pela USB
     Enviar_USB_Seguro(buffer, 4);
-}
-
-// Envia uma linha de texto pela USB
-void Enviar_Debug_USB(int leitura_adc) {
-	// O buffer é 'static' para continuar existindo durante toda a transmissão assíncrona pela USB
-    static char mensagem[50];
-    int tamanho = sprintf(mensagem, "# Leitura do trimpot (ADC 0-4095): %d\r\n", leitura_adc); // Formata a string de debug e guarda o número de caracteres gerados
-
-    // Envia a mensagem de debug pela USB, respeitando o mesmo mecanismo seguro de envio usado pelo frame binário
-    Enviar_USB_Seguro((uint8_t*)mensagem, tamanho);
 }
 
 // Envia 'tamanho' bytes de 'dados' pela USB (CDC), aguardando enquanto estiver ocupado transmitindo o pacote anterior
