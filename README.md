@@ -181,5 +181,5 @@ O treinamento é feito em `treino_ia.py` e o modelo é salvo em `modelo_ia.pkl`;
 
 ---
 
-Turma 34 DS — 2026
+Turma 34 DS — 2026  
 Projeto Integrado — 2º trimestre
