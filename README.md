@@ -17,7 +17,7 @@ Os resultados são apresentados em um **Dashboard Web**, atualizado automaticame
 
 O vídeo demonstra o funcionamento completo do sistema, desde a aquisição da leitura no STM32 até sua classificação pela IA e exibição no dashboard.
 
-▶ [Assistir apresentação no YouTube](https://youtu.be/)
+▶ [Assistir apresentação no YouTube](https://youtu.be/032XoCrDOtM)
 
 ---
 
